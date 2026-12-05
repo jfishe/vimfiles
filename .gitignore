@@ -8,6 +8,7 @@ vimfiles/undo/
 vimfiles/view/
 vimfiles/thesaurus/
 vimfiles/dictionary/
+vimfiles/plugged/
 vimfiles/.netrwbook
 *.sw?
 *.spl
