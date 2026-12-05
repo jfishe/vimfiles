@@ -155,8 +155,10 @@
 	path = vimfiles/pack/vimwiki/start/vim-titlecase
 	url = https://github.com/christoomey/vim-titlecase.git
 [submodule "vimfiles/pack/python/opt/latex-snippets"]
+	ignore = dirty
 	path = vimfiles/pack/python/opt/latex-snippets
 	url = https://github.com/jfishe/latex-snippets.git
 [submodule "vimfiles/pack/dev/opt/direnv.vim"]
+	ignore = dirty
 	path = vimfiles/pack/dev/opt/direnv.vim
 	url = https://github.com/direnv/direnv.vim.git
