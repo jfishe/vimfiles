@@ -1,3 +1,37 @@
+
+<#PSScriptInfo
+
+.VERSION 1.0
+
+.GUID bc5df59d-90ff-48db-a80c-02a932457a16
+
+.AUTHOR John D. Fisher <jdfenw@gmail.com>
+
+.COMPANYNAME
+
+.COPYRIGHT 2026 John D. Fisher
+
+.TAGS
+
+.LICENSEURI https://github.com/jfishe/vimfiles/blob/master/LICENSE
+
+.PROJECTURI https://github.com/jfishe/vimfiles
+
+.ICONURI
+
+.EXTERNALMODULEDEPENDENCIES
+
+.REQUIREDSCRIPTS
+
+.EXTERNALSCRIPTDEPENDENCIES
+
+.RELEASENOTES
+Initial release: update submodules and vim-plug plugins past a release cooldown.
+
+.PRIVATEDATA
+
+#>
+
 <#
 .SYNOPSIS
     Update vimfiles submodules and vim-plug plugins past a release cooldown.
