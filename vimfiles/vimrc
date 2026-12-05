@@ -13,14 +13,19 @@ let s:path_separator = s:is_windows ? ';' : ':'
 " loaded during initialization.
 
 " vim-plug plugins
+" Commits are pinned in plug-lock.vim, past a release cooldown, by update.sh or
+" Update-Vimfiles.ps1. :PlugUpdate checks out the pinned commit.
 if executable('copilot')
   let s:vimfiles_dir = split(&runtimepath, ',')[0]
+  " Plug evaluates its arguments in plug.vim's scope: use g:, not s:.
+  let g:plug_lock = {}
+  runtime plug-lock.vim
   call plug#begin(expand(s:vimfiles_dir .. '/plugged'))
   let g:copilot_no_maps = v:true
   let g:copilot_filetypes = {
         \ 'vimwiki': v:false,
         \ }
-  Plug 'github/copilot.vim'
+  Plug 'github/copilot.vim', get(g:plug_lock, 'github/copilot.vim', {})
   call plug#end()
 endif
 

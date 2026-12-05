@@ -67,14 +67,41 @@ git submodule update --init --recursive
 vim -c 'packloadall | helptags ALL | qa'
 ```
 
-Update to the latest versions and commit the changes, if any.
+Update to the newest commits that are at least 7 days old, then review and
+commit the changes, if any.
+
+```bash
+./update.sh                  # submodules and vim-plug plugins
+./update.sh submodules       # or only one of them
+./update.sh plug
+COOLDOWN_DAYS=0 ./update.sh  # newest commits, e.g., for an urgent fix
+```
 
 ```powershell
-git submodule update --init --recursive --remote
-vim -c 'packloadall | helptags ALL | qa'
-git commit -am "chore: update submodules"
+.\Update-Vimfiles.ps1
+.\Update-Vimfiles.ps1 -Only Plug -CooldownDays 0
+```
+
+```bash
+git commit -am "chore: update submodules and plugins"
 git push
 ```
+
+Most malicious or broken releases are yanked within a few days, so the scripts
+hold back commits younger than the cool down (`COOLDOWN_DAYS`, default 7):
+
+- Submodules move to the newest such commit of their tracked branch (the
+  `.gitmodules` `branch`, else the remote default branch). Avoid
+  `git submodule update --remote`: it takes the tip.
+- vim-plug plugins are pinned in [`vimfiles/plug-lock.vim`](vimfiles/plug-lock.vim),
+  which `vimrc` passes to `Plug` as `{'commit': ...}`, so `:PlugUpdate` checks
+  out the pinned commit. Do not edit the lock by hand.
+- `vimfiles/autoload/plug.vim` is updated the same way. Avoid `:PlugUpgrade`.
+- Repositories under `github.com/jfishe/` are not held back.
+- Nothing is committed: review `git diff` first.
+
+On Linux and WSL, `~/.dotfiles/update.sh` runs `./update.sh plug`; its own
+submodule update already covers these submodules.
 
 ## Vimwiki
 
