@@ -103,6 +103,28 @@ hold back commits younger than the cool down (`COOLDOWN_DAYS`, default 7):
 On Linux and WSL, `~/.dotfiles/update.sh` runs `./update.sh plug`; its own
 submodule update already covers these submodules.
 
+## List Swap Files on Windows
+
+In Windows Terminal, console Vim switches to the alternate screen at startup,
+before it reads the vimrc. `vim -L` (or `vim -r` without a file) prints the
+swap list there, and Vim clears it when it switches back on exit. Vim skips the
+alternate screen when `VIM_TERMINAL` is set, which is why `vim -r` works inside
+`:terminal`. To prevent orphan `nodejs` instances, include `--noplugin`.
+Set it for the one command:
+
+```powershell
+# pwsh
+$env:VIM_TERMINAL = 1; vim --noplugin -L; Remove-Item Env:VIM_TERMINAL
+```
+
+```bat
+:: cmd
+cmd /c "set VIM_TERMINAL=1&& vim --noplugin -L"
+```
+
+Redirecting stderr also works: `vim --noplugin -L 2>&1 | Out-Host` (pwsh) or
+`vim -L 2>&1 | more` (cmd).
+
 ## Vimwiki
 
 ### New Vimwiki Diary
