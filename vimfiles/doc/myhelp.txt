@@ -325,4 +325,11 @@ Command		Meaning ~
 See |myfzf| for the effective local fzf key bindings and the
 command-by-command reference.
 
+==============================================================================
+10. Python Development					      *myhelp-python*
+
+Command		Meaning ~
+------------------------------------------------------------------------------
+\l		:Pydocstring |pydocstring|
+
  vim:tw=75:isk=!-~,^*,^\|,^\":ts=8:noet:ft=help:norl:
