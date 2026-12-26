@@ -34,7 +34,8 @@ Initial release: update submodules and vim-plug plugins past a release cooldown.
 
 <#
 .SYNOPSIS
-    Update vimfiles submodules and vim-plug plugins past a release cooldown.
+    Update vimfiles submodules, vim-plug plugins and coc.nvim extensions past a
+    release cooldown.
 .DESCRIPTION
     Windows counterpart of update.sh. Commits younger than CooldownDays
     (default $env:COOLDOWN_DAYS, else 7) are held back. Repositories under
@@ -49,15 +50,21 @@ Initial release: update submodules and vim-plug plugins past a release cooldown.
     its default branch past the cooldown, in vimfiles\plug-lock.vim; update
     vimfiles\autoload\plug.vim the same way (replaces :PlugUpgrade); then run
     :PlugUpdate.
+
+    Coc: update coc.nvim extensions. coc.nvim applies the cooldown itself, from
+    min-release-age (days) in ~\.npmrc. Skipped if that is missing or shorter
+    than CooldownDays; a longer one wins.
 .EXAMPLE
     PS> .\Update-Vimfiles.ps1
 .EXAMPLE
     PS> .\Update-Vimfiles.ps1 -Only Plug -CooldownDays 0
+.EXAMPLE
+    PS> .\Update-Vimfiles.ps1 -Only Coc
 #>
 [CmdletBinding()]
 Param(
     # What to update.
-    [ValidateSet('All', 'Submodules', 'Plug')]
+    [ValidateSet('All', 'Submodules', 'Plug', 'Coc')]
     [string]
     $Only = 'All'
     ,
@@ -198,17 +205,72 @@ function Update-Plug {
     }
 }
 
+function Update-Coc {
+    param([string] $Tmp)
+    foreach ($Name in 'node', 'npm', 'vim') {
+        if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
+            Write-Host "    $Name not found, skipping coc.nvim extensions"
+            return
+        }
+    }
+    $Age = $null
+    $Npmrc = Join-Path $env:USERPROFILE '.npmrc'
+    if (Test-Path $Npmrc) {
+        Get-Content $Npmrc | ForEach-Object {
+            if ($_ -match '^\s*min-release-age\s*=\s*(\d+)\s*$') { $Age = [int]$Matches[1] }
+        }
+    }
+    if ([int]$Age -lt $CooldownDays) {
+        $Now = if ($null -eq $Age) { 'unset' } else { $Age }
+        Write-Warning "skipped: ~\.npmrc needs min-release-age=$CooldownDays or more (now $Now)"
+        return
+    }
+    Write-Host "    min-release-age in ~\.npmrc: $([int]$Age) days"
+
+    # Vim's exit status is not meaningful here: check the report.
+    $Report = Join-Path $Tmp 'coc-report'
+    # :source treats backslashes as escapes in Git's Vim.
+    $Script = (Join-Path $Repo 'coc-update.vim') -replace '\\', '/'
+    $OldLog = $env:NVIM_COC_LOG_FILE
+    $env:COC_UPDATE_REPORT = $Report
+    $env:NVIM_COC_LOG_FILE = Join-Path $Tmp 'coc.log'
+    try {
+        $null | & vim -N -u (Join-Path $Vimfiles 'vimrc') -i NONE -es `
+            -S $Script
+    } finally {
+        $env:COC_UPDATE_REPORT = $null
+        $env:NVIM_COC_LOG_FILE = $OldLog
+    }
+    if (-not (Test-Path $Report)) {
+        Write-Warning 'coc.nvim: no report; run :CocUpdate in Vim'
+        return
+    }
+    $Lines = @(Get-Content $Report | Where-Object { $_ -ne 'done' })
+    if (-not $Lines) { Write-Host '    no extension updates past the cooldown' }
+    foreach ($Line in $Lines) {
+        if ($Line -match '^ERROR: (.*)') {
+            Write-Warning $Matches[1]
+        } else {
+            Write-Host "    $Line"
+        }
+    }
+}
+
 Write-Host "    Cooldown: $CooldownDays days"
 $Tmp = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
 New-Item -ItemType Directory -Path $Tmp | Out-Null
 try {
-    if ($Only -ne 'Plug') {
+    if ($Only -in 'All', 'Submodules') {
         Write-Host '==> Updating submodules'
         Update-Submodules -Path $Repo
     }
-    if ($Only -ne 'Submodules') {
+    if ($Only -in 'All', 'Plug') {
         Write-Host '==> Pinning vim-plug plugins'
         Update-Plug -Tmp $Tmp
+    }
+    if ($Only -in 'All', 'Coc') {
+        Write-Host '==> Updating coc.nvim extensions'
+        Update-Coc -Tmp $Tmp
     }
     Write-Host '==> Generating helptags'
     & vim -N -u (Join-Path $Vimfiles 'vimrc') -i NONE -es `

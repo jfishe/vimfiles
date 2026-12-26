@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
-# Update the vimfiles submodules and vim-plug plugins, holding back commits
-# younger than COOLDOWN_DAYS (default 7). Most malicious or broken releases are
+# Update the vimfiles submodules, vim-plug plugins and coc.nvim extensions,
+# holding back commits and releases younger than COOLDOWN_DAYS (default 7). Most malicious or broken releases are
 # yanked within that window. Repositories under github.com/jfishe/ are not held
 # back. Changes are left uncommitted for review.
 #
-# Usage: ./update.sh [all|submodules|plug]   # default: all
-#        COOLDOWN_DAYS=0 ./update.sh         # take the newest commits
-#        DEBUG=1 ./update.sh                 # trace every command
+# Usage: ./update.sh [all|submodules|plug|coc]   # default: all
+#        COOLDOWN_DAYS=0 ./update.sh             # take the newest commits
+#        DEBUG=1 ./update.sh                     # trace every command
 #
 #   submodules  Move each submodule, recursively, to the newest commit of its
 #               tracked branch (.gitmodules branch, else the remote HEAD) that
@@ -17,6 +17,9 @@
 #               of its default branch past the cooldown, in vimfiles/plug-lock.vim,
 #               update vimfiles/autoload/plug.vim the same way (replaces
 #               :PlugUpgrade), then run :PlugUpdate.
+#   coc         Update coc.nvim extensions. coc.nvim applies the cooldown itself,
+#               from min-release-age (days) in ~/.npmrc. Skipped if that is
+#               missing or shorter than COOLDOWN_DAYS; a longer one wins.
 #
 # Windows: Update-Vimfiles.ps1 does the same.
 
@@ -136,20 +139,62 @@ update_plug() {
   done
 }
 
+update_coc() {
+  local cmd age='' report="$TMP/coc-report" line
+  for cmd in node npm; do
+    command -v "$cmd" >/dev/null || {
+      info "$cmd not found, skipping coc.nvim extensions"
+      return 0
+    }
+  done
+  if [[ -f $HOME/.npmrc ]]; then
+    age=$(sed -n 's/^[[:space:]]*min-release-age[[:space:]]*=[[:space:]]*\([0-9][0-9]*\)[[:space:]]*$/\1/p' \
+      "$HOME/.npmrc" | tail -n 1)
+  fi
+  if ((${age:-0} < COOLDOWN_DAYS)); then
+    warn "skipped: ~/.npmrc needs min-release-age=$COOLDOWN_DAYS or more (now ${age:-unset})"
+    return 0
+  fi
+  info "min-release-age in ~/.npmrc: $age days"
+
+  # Vim's exit status is not meaningful here: check the report.
+  COC_UPDATE_REPORT="$report" NVIM_COC_LOG_FILE="$TMP/coc.log" \
+    vim -N -u "$VIMFILES/vimrc" -i NONE -es -S "$REPO/coc-update.vim" \
+    </dev/null || true
+  if [[ ! -f $report ]]; then
+    warn "coc.nvim: no report; run :CocUpdate in Vim"
+    return 0
+  fi
+  if [[ $(<"$report") == 'done' ]]; then
+    info "no extension updates past the cooldown"
+  fi
+  while IFS= read -r line; do
+    case $line in
+      done) ;;
+      ERROR:*) warn "${line#ERROR: }" ;;
+      *) info "$line" ;;
+    esac
+  done <"$report"
+}
+
 mode=${1:-all}
 case $mode in
-all | submodules | plug) ;;
-*) die "Usage: $0 [all|submodules|plug]" ;;
+all | submodules | plug | coc) ;;
+*) die "Usage: $0 [all|submodules|plug|coc]" ;;
 esac
 
 info "Cooldown: $COOLDOWN_DAYS days"
-if [[ $mode != plug ]]; then
+if [[ $mode == all || $mode == submodules ]]; then
   printf '==> Updating submodules\n'
   update_submodules "$REPO"
 fi
-if [[ $mode != submodules ]]; then
+if [[ $mode == all || $mode == plug ]]; then
   printf '==> Pinning vim-plug plugins\n'
   update_plug
+fi
+if [[ $mode == all || $mode == coc ]]; then
+  printf '==> Updating coc.nvim extensions\n'
+  update_coc
 fi
 printf '==> Generating helptags\n'
 vim -N -u "$VIMFILES/vimrc" -i NONE -es -c 'packloadall | silent! helptags ALL' -c 'qa!' || true

@@ -67,13 +67,14 @@ git submodule update --init --recursive
 vim -c 'packloadall | helptags ALL | qa'
 ```
 
-Update to the newest commits that are at least 7 days old, then review and
-commit the changes, if any.
+Update to the newest commits and releases that are at least 7 days old, then
+review and commit the changes, if any.
 
 ```bash
-./update.sh                  # submodules and vim-plug plugins
+./update.sh                  # submodules, vim-plug plugins, coc.nvim extensions
 ./update.sh submodules       # or only one of them
 ./update.sh plug
+./update.sh coc
 COOLDOWN_DAYS=0 ./update.sh  # newest commits, e.g., for an urgent fix
 ```
 
@@ -97,6 +98,12 @@ hold back commits younger than the cool down (`COOLDOWN_DAYS`, default 7):
   which `vimrc` passes to `Plug` as `{'commit': ...}`, so `:PlugUpdate` checks
   out the pinned commit. Do not edit the lock by hand.
 - `vimfiles/autoload/plug.vim` is updated the same way. Avoid `:PlugUpgrade`.
+- coc.nvim extensions are updated by coc.nvim, which reads the cool down from
+  `~/.npmrc`. Add `min-release-age=7` there, in Windows and WSL separately;
+  otherwise the scripts skip this step. The setting also applies to `npm`
+  itself, and to `:CocUpdate` and `:CocInstall`. `COOLDOWN_DAYS=0` does not
+  override it. Extensions are installed outside this repository, so their
+  updates do not appear in `git diff`.
 - Repositories under `github.com/jfishe/` are not held back.
 - Nothing is committed: review `git diff` first.
 
