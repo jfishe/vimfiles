@@ -13,6 +13,7 @@
   "powershell.codeFormatting.useCorrectCasing": true,
   "powershell.scriptAnalysis.enable": true,
   // Ruff (native server: lint + format + organize imports)
+  "ruff.nativeServer": true,
   // sic: key is misspelled upstream
   "ruff.client.codeAction.showDocumantaion.enable": true,
   // Ultisnips

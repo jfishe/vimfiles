@@ -19,7 +19,11 @@ let g:coc_global_extensions = [
       \ 'coc-yaml'
       \ ]
 
-if !has('win32')
+" coc-sh executes cli.js directly, which Windows opens by file association
+" instead of running with node. Disable any copy that is already installed.
+if has('win32') || has('win32unix')
+  call coc#config('sh.enable', v:false)
+else
   let g:coc_global_extensions += ['coc-sh']
 endif
 
