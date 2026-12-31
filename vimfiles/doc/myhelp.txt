@@ -137,6 +137,8 @@ Prompt for selection after showing list items.
 Command		Meaning ~
 ------------------------------------------------------------------------------
 :changes	Print the change list. |:changes|
+:cexpr @+	Populate the quickfix list with the contents of register
+		@+. |:cexpr|
 :cl[ist]	List all errors that are valid |quickfix-valid|.
 		|:cl| |:clist|
 :g[lobal]/pattern/#
@@ -175,7 +177,13 @@ communication and publication.
 :cexpr system('prek run codespell')
 :cexpr system('pre-commit run --files ' .. expand('%'))
 
-:compiler quickfix			   *compiler-quickfix* *quickfix-quickfix*
+					 *compiler-quickfix* *quickfix-quickfix*
+:w list.qf	Save from the quickfix window to a file. |:w| |:write|
+		Restore, in a new session started in the same directory.
+:compiler quickfix
+:cgetfile list.qf
+:copen
+
 :compiler zizmor					       *compiler-zizmor*
 
 Zizmor <https://docs.zizmor.sh/> can find and fix security issues in common
