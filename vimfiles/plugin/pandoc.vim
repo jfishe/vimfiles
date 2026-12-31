@@ -25,14 +25,20 @@ let g:pandoc#formatting#extra_equalprg='--markdown-headings=atx '
       \ .. '--standalone --reference-links --wrap=preserve'
       \ .. ' --lua-filter=reorder_metadata.lua'
 
-let s:pandoc_compiler = ' --from=commonmark_x'
-      \ .. '+wikilinks_title_after_pipe-task_lists'
-      \ .. ' --wrap=preserve --standalone'
-
-" let g:pandoc#compiler#arguments = '--to=commonmark_x' .. s:pandoc_compiler
-
-" Expand citations.
-" let g:pandoc#compiler#arguments = '--to=markdown-citations'
-"       \ .. " --citeproc --metadata='link-citations:true' " .. s:pandoc_compiler
+let g:pandoc#completion#bib#mode = 'citeproc'
 
 let g:pandoc#syntax#conceal#urls = 1
+
+let g:pandoc_compiler_args = join([
+      \ '--from=markdown+wikilinks_title_after_pipe-task_lists',
+      \ '--standalone',
+      \ '--embed-resources --math-method=mathjax',
+      \ '--template=pandoc.html5',
+      \ '--syntax-highlighting=breezedark --toc',
+      \ '--resource-path="' .. expand(".:${XDG_DATA_HOME}/pandoc/css") .. '"',
+      \ '--css=pandoc.css',
+      \ '--citeproc --csl=ieee.csl --metadata=link-citations=true',
+      \ '--lua-filter=vimwiki-links.lua',
+      \ '--lua-filter=append-html.lua'
+      \],
+      \ " ")
